@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>JOYPETS — Your Game. Your Items.</title>
+<meta name="claude:search" content="JOYPETS is a dark black-and-white user-to-user marketplace for Roblox MM2 items where people register, list their own items with photos, and browse others' listings. Supports English, Ukrainian and Russian. Demo mode, no real backend yet. Also known as an MM2 trading site or gaming item marketplace.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<style>
+  :root{--bg:#080808;--bg2:#111111;--card:#151515;--txt:#fff;--sub:#999;--bd:#252525;}
+  *{box-sizing:border-box}
+  html{scroll-padding-top:env(safe-area-inset-top,0px)}
+  body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,sans-serif;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:14px}
+  .btn{background:#fff;color:#000;border-radius:10px;font-weight:700;transition:.15s}
+  .btn:hover{opacity:.85}
+  .btn2{background:transparent;border:1px solid var(--bd);color:#fff;border-radius:10px;transition:.15s}
+  .btn2:hover{background:var(--bg2)}
+  .fade{animation:fade .35s ease both}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+  .hover-lift{transition:.2s}
+  .hover-lift:hover{transform:translateY(-4px);border-color:#3a3a3a}
+  ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:4px}
+  input,select,textarea{color:#fff}
+  input::placeholder,textarea::placeholder{color:#777}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ---------- i18n ---------- */
+const DICT={
+en:{home:"Home",shop:"Shop",faq:"FAQ",account:"Account",sell:"SELL AN ITEM",cart:"Cart",login:"Login",logout:"Logout",register:"Register",
+welcome:"WELCOME TO JOYPETS",heading1:"YOUR GAME.",heading2:"YOUR ITEMS.",desc:"Buy and sell MM2 items with real players, in one marketplace.",
+explore:"EXPLORE ITEMS",learn:"LEARN MORE",recently:"Recently Listed",popular:"Popular Items",browse:"Browse All Items",
+empty1:"NO ITEMS AVAILABLE YET.",empty2:"Be the first to list an item!",startSelling:"START SELLING",
+searchPh:"Search items...",sortPop:"Sort: Popularity",sortLow:"Price: low to high",sortHigh:"Price: high to low",sortAvail:"Availability",clear:"Clear filters",
+addCart:"ADD TO CART",outOfStock:"Out of stock",inStock:"in stock",seller:"Seller",alsoLike:"YOU MAY ALSO LIKE",close:"Close",
+cartTitle:"Your Cart",cartEmpty:"Cart is empty.",total:"Total",checkout:"REQUEST FROM SELLERS",
+checkoutTitle:"Checkout",rbx:"Roblox Username",email:"Email",placeOrder:"SEND REQUEST (demo)",demoNote:"This is a demo request flow. No real payment is processed yet — backend integration is required for real transactions.",
+myListings:"My Listings",sellTitle:"List an item",itemName:"Item name",category:"Category",rarity:"Rarity",price:"Price (UAH)",
+descr:"Description",qty:"Quantity available",uploadImg:"Upload item photo",publish:"PUBLISH LISTING",
+statusActive:"Active",statusReserved:"Reserved",statusSold:"Sold",statusHidden:"Hidden",
+edit:"Edit",delete:"Delete",markSold:"Mark as sold",save:"Save changes",
+profile:"Profile",activeListings:"Active listings",completedSales:"Completed sales",memberSince:"Member since",
+loginTitle:"Log in",regTitle:"Create account",username:"Username",password:"Password",needAccount:"Need an account? Register",
+haveAccount:"Already have an account? Log in",notLoggedIn:"Please log in to sell items.",
+backendNote:"⚠ Demo mode: accounts and listings are stored only in this browser (localStorage). Real accounts, photo storage and transactions require a backend (e.g. Supabase).",
+faqQ:[["How do I purchase an item?","Browse a listing and send a demo purchase request with your Roblox username — the seller will contact you to trade."],
+["How does delivery work?","Buyer and seller coordinate the in-game trade directly for now; escrow/delivery automation needs backend integration."],
+["How long does an order take?","It depends on the seller's availability — demo requests are not time-guaranteed."],
+["Can I cancel my order?","Yes, contact the seller directly before the trade happens."],
+["How can I contact support?","Join our Discord (placeholder link) for help."]],
+support:"Need help? Join our Discord (placeholder).",terms:"Terms of Service",privacy:"Privacy Policy",
+filled:"Please fill in all required fields.",imgRequired:"Please upload an item photo.",published:"Listing published!",
+deleted:"Listing deleted.",saved:"Changes saved.",requestSent:"Demo request sent to seller(s)! No real payment processed.",
+date:"Published",noListingsYet:"You have no listings yet.",
+priceUah:"Price (UAH)",promo:"PROMO CODE",promoPh:"Enter your code",apply:"APPLY",discount:"Discount",serviceFee:"Service fee",orderId:"Order ID",
+promoInvalid:"Invalid, expired or already-used promo code.",promoApplied:"Promo code applied!",
+forgotPw:"Forgot password?",resetNote:"Password reset requires a connected email service (Supabase Auth) — not available in this demo.",
+loading:"Please wait...",adminPanel:"Admin — Promo Codes (demo)",adminWarn:"⚠ Demo admin panel: not protected by real server-side role checks. A production admin area needs Supabase Auth + Row Level Security.",
+newCode:"New code",discType:"Discount type",pct:"Percentage %",fixedUah:"Fixed amount (₴)",maxUses:"Max uses",statusOn:"Active",statusOff:"Inactive",createBtn:"Create",redemptions:"Redemptions",noPromos:"No promo codes yet."},
+ua:{home:"Головна",shop:"Магазин",faq:"ЧаПи",account:"Акаунт",sell:"ПРОДАТИ ПРЕДМЕТ",cart:"Кошик",login:"Увійти",logout:"Вийти",register:"Реєстрація",
+welcome:"ЛАСКАВО ПРОСИМО ДО JOYPETS",heading1:"ТВОЯ ГРА.",heading2:"ТВОЇ РЕЧІ.",desc:"Купуй і продавай предмети MM2 з реальними гравцями на одному майданчику.",
+explore:"ПЕРЕГЛЯНУТИ ПРЕДМЕТИ",learn:"ДІЗНАТИСЯ БІЛЬШЕ",recently:"Нещодавно додані",popular:"Популярні предмети",browse:"Усі предмети",
+empty1:"ПОКИ ЩО НЕМАЄ ПРЕДМЕТІВ.",empty2:"Станьте першим, хто додасть предмет!",startSelling:"ПОЧАТИ ПРОДАЖ",
+searchPh:"Пошук предметів...",sortPop:"Сортування: Популярність",sortLow:"Ціна: від низької",sortHigh:"Ціна: від високої",sortAvail:"Наявність",clear:"Скинути фільтри",
+addCart:"ДОДАТИ В КОШИК",outOfStock:"Немає в наявності",inStock:"в наявності",seller:"Продавець",alsoLike:"ВАМ ТАКОЖ СПОДОБАЄТЬСЯ",close:"Закрити",
+cartTitle:"Ваш кошик",cartEmpty:"Кошик порожній.",total:"Разом",checkout:"НАДІСЛАТИ ЗАПИТ ПРОДАВЦЯМ",
+checkoutTitle:"Оформлення",rbx:"Ім'я в Roblox",email:"Електронна пошта",placeOrder:"НАДІСЛАТИ ЗАПИТ (демо)",demoNote:"Це демо-запит. Реальна оплата поки не обробляється — для справжніх транзакцій потрібна інтеграція з бекендом.",
+myListings:"Мої оголошення",sellTitle:"Додати предмет",itemName:"Назва предмета",category:"Категорія",rarity:"Рідкість",price:"Ціна (₴)",
+priceUah:"Ціна (₴)",promo:"ПРОМОКОД",promoPh:"Введіть код",apply:"ЗАСТОСУВАТИ",discount:"Знижка",serviceFee:"Комісія сервісу",orderId:"Номер замовлення",
+promoInvalid:"Недійсний, прострочений або вже використаний промокод.",promoApplied:"Промокод застосовано!",
+forgotPw:"Забули пароль?",resetNote:"Для скидання пароля потрібен підключений email-сервіс (Supabase Auth) — недоступно в цьому демо.",
+loading:"Зачекайте...",adminPanel:"Адмін — Промокоди (демо)",adminWarn:"⚠ Демо-адмінка: не захищена реальними серверними перевірками ролей. Для продакшн-адмінки потрібні Supabase Auth і Row Level Security.",
+newCode:"Новий код",discType:"Тип знижки",pct:"Відсоток %",fixedUah:"Фіксована сума (₴)",maxUses:"Макс. використань",statusOn:"Активний",statusOff:"Неактивний",createBtn:"Створити",redemptions:"Використань",noPromos:"Поки немає промокодів.",
+descr:"Опис",qty:"Доступна кількість",uploadImg:"Завантажити фото предмета",publish:"ОПУБЛІКУВАТИ",
+statusActive:"Активне",statusReserved:"Зарезервоване",statusSold:"Продано",statusHidden:"Приховане",
+edit:"Редагувати",delete:"Видалити",markSold:"Позначити як продане",save:"Зберегти зміни",
+profile:"Профіль",activeListings:"Активні оголошення",completedSales:"Завершені продажі",memberSince:"Учасник з",
+loginTitle:"Увійти",regTitle:"Створити акаунт",username:"Ім'я користувача",password:"Пароль",needAccount:"Немає акаунта? Зареєструватися",
+haveAccount:"Вже є акаунт? Увійти",notLoggedIn:"Будь ласка, увійдіть, щоб продавати предмети.",
+backendNote:"⚠ Демо-режим: акаунти й оголошення зберігаються лише в цьому браузері (localStorage). Для реальних акаунтів, зберігання фото й транзакцій потрібен бекенд (наприклад, Supabase).",
+faqQ:[["Як купити предмет?","Перегляньте оголошення та надішліть демо-запит на купівлю зі своїм ім'ям Roblox — продавець зв'яжеться з вами для обміну."],
+["Як працює доставка?","Наразі покупець і продавець домовляються про обмін у грі самостійно; автоматизація доставки потребує бекенду."],
+["Скільки часу займає замовлення?","Залежить від доступності продавця — час демо-запитів не гарантується."],
+["Чи можу я скасувати замовлення?","Так, зв'яжіться з продавцем до того, як відбудеться обмін."],
+["Як зв'язатися з підтримкою?","Приєднуйтесь до нашого Discord (посилання-заглушка)."]],
+support:"Потрібна допомога? Приєднуйтесь до Discord (заглушка).",terms:"Умови використання",privacy:"Політика конфіденційності",
+filled:"Будь ласка, заповніть усі обов'язкові поля.",imgRequired:"Будь ласка, завантажте фото предмета.",published:"Оголошення опубліковано!",
+deleted:"Оголошення видалено.",saved:"Зміни збережено.",requestSent:"Демо-запит надіслано продавцю(ям)! Реальна оплата не обробляється.",
+date:"Опубліковано",noListingsYet:"У вас ще немає оголошень."},
+ru:{home:"Главная",shop:"Магазин",faq:"FAQ",account:"Аккаунт",sell:"ПРОДАТЬ ПРЕДМЕТ",cart:"Корзина",login:"Войти",logout:"Выйти",register:"Регистрация",
+welcome:"ДОБРО ПОЖАЛОВАТЬ В JOYPETS",heading1:"ТВОЯ ИГРА.",heading2:"ТВОИ ВЕЩИ.",desc:"Покупай и продавай предметы MM2 с реальными игроками на одной площадке.",
+explore:"СМОТРЕТЬ ПРЕДМЕТЫ",learn:"УЗНАТЬ БОЛЬШЕ",recently:"Недавно добавленные",popular:"Популярные предметы",browse:"Все предметы",
+empty1:"ПОКА НЕТ ПРЕДМЕТОВ.",empty2:"Станьте первым, кто добавит предмет!",startSelling:"НАЧАТЬ ПРОДАЖУ",
+searchPh:"Поиск предметов...",sortPop:"Сортировка: Популярность",sortLow:"Цена: по возрастанию",sortHigh:"Цена: по убыванию",sortAvail:"Наличие",clear:"Сбросить фильтры",
+addCart:"ДОБАВИТЬ В КОРЗИНУ",outOfStock:"Нет в наличии",inStock:"в наличии",seller:"Продавец",alsoLike:"ВАМ ТАКЖЕ ПОНРАВИТСЯ",close:"Закрыть",
+cartTitle:"Ваша корзина",cartEmpty:"Корзина пуста.",total:"Итого",checkout:"ОТПРАВИТЬ ЗАПРОС ПРОДАВЦАМ",
+checkoutTitle:"Оформление",rbx:"Имя в Roblox",email:"Эл. почта",placeOrder:"ОТПРАВИТЬ ЗАПРОС (демо)",demoNote:"Это демо-запрос. Реальная оплата пока не обрабатывается — для настоящих транзакций нужна интеграция с бэкендом.",
+myListings:"Мои объявления",sellTitle:"Добавить предмет",itemName:"Название предмета",category:"Категория",rarity:"Редкость",price:"Цена (₴)",
+priceUah:"Цена (₴)",promo:"ПРОМОКОД",promoPh:"Введите код",apply:"ПРИМЕНИТЬ",discount:"Скидка",serviceFee:"Комиссия сервиса",orderId:"Номер заказа",
+promoInvalid:"Недействительный, просроченный или уже использованный промокод.",promoApplied:"Промокод применён!",
+forgotPw:"Забыли пароль?",resetNote:"Для сброса пароля нужен подключённый email-сервис (Supabase Auth) — недоступно в этом демо.",
+loading:"Подождите...",adminPanel:"Админ — Промокоды (демо)",adminWarn:"⚠ Демо-админка: не защищена реальными серверными проверками ролей. Для продакшн-админки нужны Supabase Auth и Row Level Security.",
+newCode:"Новый код",discType:"Тип скидки",pct:"Процент %",fixedUah:"Фиксированная сумма (₴)",maxUses:"Макс. использований",statusOn:"Активен",statusOff:"Неактивен",createBtn:"Создать",redemptions:"Использований",noPromos:"Пока нет промокодов.",
+descr:"Описание",qty:"Доступное количество",uploadImg:"Загрузить фото предмета",publish:"ОПУБЛИКОВАТЬ",
+statusActive:"Активно",statusReserved:"Зарезервировано",statusSold:"Продано",statusHidden:"Скрыто",
+edit:"Редактировать",delete:"Удалить",markSold:"Отметить как проданное",save:"Сохранить изменения",
+profile:"Профиль",activeListings:"Активные объявления",completedSales:"Завершённые продажи",memberSince:"Участник с",
+loginTitle:"Вход",regTitle:"Создать аккаунт",username:"Имя пользователя",password:"Пароль",needAccount:"Нет аккаунта? Зарегистрироваться",
+haveAccount:"Уже есть аккаунт? Войти",notLoggedIn:"Пожалуйста, войдите, чтобы продавать предметы.",
+backendNote:"⚠ Демо-режим: аккаунты и объявления хранятся только в этом браузере (localStorage). Для реальных аккаунтов, хранения фото и транзакций нужен бэкенд (например, Supabase).",
+faqQ:[["Как купить предмет?","Откройте объявление и отправьте демо-запрос на покупку со своим именем Roblox — продавец свяжется с вами для обмена."],
+["Как работает доставка?","Пока покупатель и продавец договариваются об обмене в игре самостоятельно; автоматизация доставки требует бэкенда."],
+["Сколько занимает заказ?","Зависит от доступности продавца — время демо-запросов не гарантируется."],
+["Могу ли я отменить заказ?","Да, свяжитесь с продавцом до того, как произойдёт обмен."],
+["Как связаться с поддержкой?","Присоединяйтесь к нашему Discord (ссылка-заглушка)."]],
+support:"Нужна помощь? Присоединяйтесь к Discord (заглушка).",terms:"Условия использования",privacy:"Политика конфиденциальности",
+filled:"Пожалуйста, заполните все обязательные поля.",imgRequired:"Пожалуйста, загрузите фото предмета.",published:"Объявление опубликовано!",
+deleted:"Объявление удалено.",saved:"Изменения сохранены.",requestSent:"Демо-запрос отправлен продавцу(ам)! Реальная оплата не обрабатывается.",
+date:"Опубликовано",noListingsYet:"У вас пока нет объявлений."}
+};
+let lang=localStorage.getItem('joypets_lang')||'en';
+if(!['en','ua','ru'].includes(lang))lang='en';
+function t(k){return (DICT[lang]&&DICT[lang][k])!==undefined?DICT[lang][k]:DICT.en[k];}
+function setLang(l){lang=l;localStorage.setItem('joypets_lang',l);render();}
+
+const CATS=["Godlies","Chromas","Ancients","Vintage","Sets","Other"];
+const RARITY_COLOR={Godly:'#e5e5e5',Chroma:'#cfcfcf',Ancient:'#b5b5b5',Vintage:'#999'};
+function fmt(n){return Math.round(n).toLocaleString('uk-UA')+' ₴';}
+let promoCodes=load('joypets_promos',[
+  {code:'WELCOME10',type:'pct',amount:10,active:true,maxUses:1000,uses:0},
+  {code:'JOY15',type:'pct',amount:15,active:true,maxUses:1000,uses:0},
+  {code:'FIRST50',type:'fixed',amount:50,active:true,maxUses:1000,uses:0}
+]);
+function persistPromos(){save('joypets_promos',promoCodes);}
+let appliedPromo=null;
+
+/* ---------- storage ---------- */
+function load(k,d){try{const r=JSON.parse(localStorage.getItem(k));return r===null?d:r;}catch(e){return d;}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+let users=load('joypets_users',{});           // {username:{password,created}}
+let currentUser=load('joypets_current',null); // username or null
+let listings=load('joypets_listings',[]);     // {id,sellerUsername,name,cat,rarity,price,desc,qty,img,status,date}
+let cart=load('joypets_cart',[]);             // [{listingId}]
+
+let state={view:'home',cat:'All Items',sort:'',q:'',cartOpen:false,modalId:null,checkout:false,
+  authMode:null, // 'login'|'register'|null
+  sellForm:null, // {} when creating, listing obj when editing
+  editingId:null};
+
+function persistListings(){save('joypets_listings',listings);}
+function persistUsers(){save('joypets_users',users);}
+function persistCurrent(){save('joypets_current',currentUser);}
+function persistCart(){save('joypets_cart',cart);}
+
+function activeListings(){return listings.filter(l=>l.status==='active');}
+function nextId(){return listings.length?Math.max(...listings.map(l=>l.id))+1:1;}
+
+/* ---------- auth ---------- */
+function doRegister(u,p){
+  if(!u||!p){toast(t('filled'));return false;}
+  if(users[u]){toast(lang==='en'?'Username already taken.':lang==='ua'?'Це імʼя вже зайняте.':'Это имя уже занято.');return false;}
+  users[u]={password:p,created:new Date().toISOString().slice(0,10)};persistUsers();
+  currentUser=u;persistCurrent();state.authMode=null;go('account');return true;
+}
+function doLogin(u,p){
+  if(!u||!p){toast(t('filled'));return false;}
+  if(!users[u]||users[u].password!==p){toast(lang==='en'?'Invalid credentials.':lang==='ua'?'Невірні дані.':'Неверные данные.');return false;}
+  currentUser=u;persistCurrent();state.authMode=null;go('account');return true;
+}
+function doLogout(){currentUser=null;persistCurrent();go('home');}
+function submitAuth(mode){
+  const usernameInput=document.getElementById('au');
+  const passwordInput=document.getElementById('ap');
+  if(!usernameInput||!passwordInput)return;
+  const u=usernameInput.value.trim(),p=passwordInput.value;
+  const btn=document.getElementById('authBtn');
+  if(btn){btn.textContent=t('loading');btn.disabled=true;}
+  setTimeout(()=>{
+    const success=mode==='login'?doLogin(u,p):doRegister(u,p);
+    if(!success){
+      const currentBtn=document.getElementById('authBtn');
+      if(currentBtn){currentBtn.textContent=mode==='login'?t('login'):t('register');currentBtn.disabled=false;}
+    }
+  },250);
+}
+function toast(msg){const d=document.createElement('div');d.textContent=msg;d.className='fixed bottom-5 left-1/2 -translate-x-1/2 card px-4 py-2 text-sm z-50 fade';document.body.appendChild(d);setTimeout(()=>d.remove(),2500);}
+
+/* ---------- cart ---------- */
+function addToCart(id){const l=listings.find(x=>x.id===id);if(!l||l.status!=='active')return;if(!cart.find(c=>c.listingId===id))cart.push({listingId:id});persistCart();render();}
+function removeFromCart(id){cart=cart.filter(c=>c.listingId!==id);persistCart();render();}
+function cartTotal(){return cart.reduce((s,c)=>{const l=listings.find(x=>x.id===c.listingId);return s+(l?l.price:0);},0);}
+function discountAmount(){if(!appliedPromo)return 0;const sub=cartTotal();let d=appliedPromo.type==='pct'?sub*appliedPromo.amount/100:appliedPromo.amount;return Math.min(d,sub);}
+function finalTotal(){return Math.max(0,cartTotal()-discountAmount());}
+function applyPromo(){
+  const code=document.getElementById('promoInput').value.trim().toUpperCase();
+  const p=promoCodes.find(x=>x.code===code&&x.active&&x.uses<x.maxUses);
+  if(!p){toast(t('promoInvalid'));return;}
+  appliedPromo=p;toast(t('promoApplied'));render();
+}
+function cartCount(){return cart.length;}
+
+/* ---------- nav ---------- */
+function nav(){
+  return `<header class="sticky top-0 z-40 backdrop-blur border-b" style="border-color:var(--bd);background:rgba(8,8,8,.85)">
+  <div class="max-w-6xl mx-auto flex items-center justify-between px-4 py-3 gap-3">
+    <div class="font-black tracking-tight text-xl cursor-pointer whitespace-nowrap" onclick="go('home')">joy<span class="font-light">PETS</span></div>
+    <div class="hidden md:flex gap-6 text-sm text-gray-300">
+      <a class="hover:text-white cursor-pointer" onclick="go('home')">${t('home')}</a>
+      <a class="hover:text-white cursor-pointer" onclick="go('shop')">${t('shop')}</a>
+      <a class="hover:text-white cursor-pointer" onclick="go('faq')">${t('faq')}</a>
+      <a class="hover:text-white cursor-pointer" onclick="go('account')">${t('account')}</a>
+    </div>
+    <div class="flex items-center gap-2">
+      <select onchange="setLang(this.value)" class="bg-transparent text-xs card px-2 py-1.5">
+        <option value="en" ${lang==='en'?'selected':''}>EN</option>
+        <option value="ua" ${lang==='ua'?'selected':''}>UA</option>
+        <option value="ru" ${lang==='ru'?'selected':''}>RU</option>
+      </select>
+      <button class="btn2 px-3 py-2 text-xs hidden sm:inline-block" onclick="go('sell')">${t('sell')}</button>
+      <button class="btn2 px-3 py-2 text-sm relative" onclick="toggleCart(true)">${t('cart')}
+        ${cartCount()>0?`<span class="absolute -top-2 -right-2 bg-white text-black text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold">${cartCount()}</span>`:''}
+      </button>
+      ${currentUser==='admin'?`<button class="btn2 px-3 py-2 text-xs" onclick="go('admin')">ADMIN</button>`:''}
+      ${currentUser?`<button class="btn px-3 py-2 text-xs" onclick="go('account')">${currentUser}</button>`
+        :`<button class="btn px-3 py-2 text-sm" onclick="state.authMode='login';go('account')">${t('login')}</button>`}
+    </div>
+  </div></header>`;
+}
+
+/* ---------- product card ---------- */
+function listingCard(l){
+  return `<div class="card hover-lift p-4 cursor-pointer fade" onclick="openModal(${l.id})">
+    <div class="h-28 rounded-lg mb-3 overflow-hidden flex items-center justify-center" style="background:var(--bg2)">
+      ${l.img?`<img src="${l.img}" class="w-full h-full object-cover">`:'<span class="text-3xl">🗡️</span>'}
+    </div>
+    <div class="text-sm font-semibold truncate">${l.name}</div>
+    <div class="text-xs mb-1" style="color:${RARITY_COLOR[l.rarity]||'#999'}">${l.rarity}</div>
+    <div class="text-xs text-gray-500 mb-2">${t('seller')}: ${l.sellerUsername}</div>
+    <div class="flex items-center justify-between">
+      <span class="font-bold">${fmt(l.price)}</span>
+      <span class="text-xs" style="color:var(--sub)">${l.qty>0?l.qty+' '+t('inStock'):t('outOfStock')}</span>
+    </div>
+    <button onclick="event.stopPropagation();addToCart(${l.id})" ${l.qty<=0?'disabled':''} class="btn w-full mt-3 py-2 text-xs ${l.qty<=0?'opacity-30 cursor-not-allowed':''}">${t('addCart')}</button>
+  </div>`;
+}
+
+function emptyState(){
+  return `<div class="col-span-full text-center py-16">
+    <p class="text-xl font-bold mb-1">${t('empty1')}</p>
+    <p class="text-gray-400 mb-6">${t('empty2')}</p>
+    <button class="btn px-5 py-3" onclick="go('sell')">${t('startSelling')}</button>
+  </div>`;
+}
+
+/* ---------- home ---------- */
+function home(){
+  const act=activeListings();
+  const recent=[...act].sort((a,b)=>b.id-a.id).slice(0,4);
+  return `<section class="max-w-6xl mx-auto px-4 pt-16 pb-10 fade">
+    <p class="text-xs tracking-widest text-gray-400 mb-3">${t('welcome')}</p>
+    <h1 class="text-5xl md:text-6xl font-black leading-tight mb-4">${t('heading1')}<br>${t('heading2')}</h1>
+    <p class="text-gray-400 max-w-md mb-6">${t('desc')}</p>
+    <div class="flex gap-3 flex-wrap">
+      <button class="btn px-5 py-3" onclick="go('shop')">${t('explore')}</button>
+      <button class="btn2 px-5 py-3" onclick="go('sell')">${t('startSelling')}</button>
+    </div>
+  </section>
+  <section class="max-w-6xl mx-auto px-4 pb-16">
+    <h2 class="text-xl font-bold mb-4">${t('recently')}</h2>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">${recent.length?recent.map(listingCard).join(''):emptyState()}</div>
+  </section>`;
+}
+
+/* ---------- shop ---------- */
+function shop(){
+  let list=activeListings().filter(p=>state.cat==='All Items'||p.cat===state.cat);
+  if(state.q)list=list.filter(p=>p.name.toLowerCase().includes(state.q.toLowerCase()));
+  if(state.sort==='low')list=[...list].sort((a,b)=>a.price-b.price);
+  if(state.sort==='high')list=[...list].sort((a,b)=>b.price-a.price);
+  if(state.sort==='avail')list=[...list].sort((a,b)=>b.qty-a.qty);
+  return `<section class="max-w-6xl mx-auto px-4 py-10 fade">
+    <h1 class="text-3xl font-black mb-6">${t('shop')}</h1>
+    <div class="flex flex-col md:flex-row gap-3 mb-6">
+      <input oninput="state.q=this.value;render()" value="${state.q}" placeholder="${t('searchPh')}" class="card px-4 py-2 flex-1 bg-transparent outline-none text-sm">
+      <select onchange="state.sort=this.value;render()" class="card px-3 py-2 text-sm bg-transparent">
+        <option value="">${t('sortPop')}</option>
+        <option value="low" ${state.sort==='low'?'selected':''}>${t('sortLow')}</option>
+        <option value="high" ${state.sort==='high'?'selected':''}>${t('sortHigh')}</option>
+        <option value="avail" ${state.sort==='avail'?'selected':''}>${t('sortAvail')}</option>
+      </select>
+      <button class="btn2 px-4 py-2 text-sm" onclick="state.q='';state.sort='';state.cat='All Items';render()">${t('clear')}</button>
+    </div>
+    <div class="flex gap-2 flex-wrap mb-8">
+      ${["All Items",...CATS].map(c=>`<button onclick="state.cat='${c}';render()" class="${state.cat===c?'btn':'btn2'} px-3 py-1.5 text-xs">${c}</button>`).join('')}
+    </div>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      ${list.length?list.map(listingCard).join(''):emptyState()}
+    </div>
+  </section>`;
+}
+
+/* ---------- modal ---------- */
+function modal(){
+  if(state.modalId==null)return'';
+  const l=listings.find(x=>x.id===state.modalId);if(!l)return'';
+  const related=activeListings().filter(x=>x.cat===l.cat&&x.id!==l.id).slice(0,3);
+  const seller=users[l.sellerUsername];
+  const soldCount=listings.filter(x=>x.sellerUsername===l.sellerUsername&&x.status==='sold').length;
+  const activeCount=listings.filter(x=>x.sellerUsername===l.sellerUsername&&x.status==='active').length;
+  return `<div class="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4" onclick="if(event.target===this)closeModal()">
+    <div class="card max-w-lg w-full p-6 fade max-h-[90vh] overflow-auto">
+      <div class="h-40 rounded-lg mb-4 overflow-hidden flex items-center justify-center" style="background:var(--bg2)">
+        ${l.img?`<img src="${l.img}" class="w-full h-full object-cover">`:'<span class="text-5xl">🗡️</span>'}
+      </div>
+      <h2 class="text-2xl font-bold">${l.name}</h2>
+      <p class="text-sm mb-2" style="color:${RARITY_COLOR[l.rarity]}">${l.rarity}</p>
+      <p class="text-gray-400 text-sm mb-4">${l.desc||''}</p>
+      <div class="flex items-center justify-between mb-4">
+        <span class="text-2xl font-bold">${fmt(l.price)}</span>
+        <span class="text-xs text-gray-500">${l.qty>0?l.qty+' '+t('inStock'):t('outOfStock')}</span>
+      </div>
+      <div class="card p-3 mb-4 text-xs text-gray-400">
+        <div class="font-semibold text-white mb-1">${t('profile')}: ${l.sellerUsername}</div>
+        <div>${t('activeListings')}: ${activeCount} · ${t('completedSales')}: ${soldCount}</div>
+        ${seller?`<div>${t('memberSince')}: ${seller.created}</div>`:''}
+      </div>
+      <div class="flex gap-2">
+        <button class="btn flex-1 py-2" ${l.qty<=0?'disabled':''} onclick="addToCart(${l.id});closeModal()">${t('addCart')}</button>
+        <button class="btn2 px-4 py-2" onclick="closeModal()">${t('close')}</button>
+      </div>
+      ${related.length?`<p class="text-xs text-gray-500 mt-5 mb-2">${t('alsoLike')}</p>
+      <div class="grid grid-cols-3 gap-2">${related.map(r=>`<div class="card p-2 text-xs cursor-pointer hover-lift" onclick="openModal(${r.id})">${r.name}<br><span class="text-gray-500">${fmt(r.price)}</span></div>`).join('')}</div>`:''}
+    </div>
+  </div>`;
+}
+
+/* ---------- cart drawer ---------- */
+function cartDrawer(){
+  return `<div class="fixed inset-0 bg-black/60 z-40 ${state.cartOpen?'':'pointer-events-none opacity-0'}" style="transition:opacity .25s" onclick="if(event.target===this)toggleCart(false)">
+    <div class="fixed right-0 top-0 h-full w-full sm:w-96 p-5 flex flex-col" style="background:var(--bg2);transition:transform .3s ease;transform:translateX(${state.cartOpen?'0':'100%'})">
+      <div class="flex justify-between items-center mb-4"><h2 class="font-bold text-lg">${t('cartTitle')}</h2><button onclick="toggleCart(false)" class="text-gray-400">✕</button></div>
+      <div class="flex-1 overflow-auto space-y-3">
+        ${cart.length?cart.map(c=>{const l=listings.find(x=>x.id===c.listingId);if(!l)return'';return `<div class="card p-3 flex items-center justify-between gap-2">
+          <div class="min-w-0"><div class="text-sm font-semibold truncate">${l.name}</div><div class="text-xs text-gray-500">${fmt(l.price)} · ${l.sellerUsername}</div></div>
+          <button onclick="removeFromCart(${l.id})" class="text-gray-500 hover:text-white text-xs">✕</button></div>`;}).join(''):`<p class="text-gray-500 text-sm">${t('cartEmpty')}</p>`}
+      </div>
+      <div class="border-t pt-4 mt-4" style="border-color:var(--bd)">
+        <div class="flex justify-between font-bold mb-3"><span>${t('total')}</span><span>${fmt(cartTotal())}</span></div>
+        <button class="btn w-full py-2 ${cart.length?'':'opacity-30 cursor-not-allowed'}" ${cart.length?'':'disabled'} onclick="state.checkout=true;state.cartOpen=false;render()">${t('checkout')}</button>
+      </div>
+    </div></div>`;
+}
+
+/* ---------- checkout ---------- */
+function checkoutView(){
+  return `<section class="max-w-md mx-auto px-4 py-16 fade">
+    <h1 class="text-2xl font-black mb-6">${t('checkoutTitle')}</h1>
+    <div class="card p-4 mb-4 space-y-1 text-sm">
+      ${cart.map(c=>{const l=listings.find(x=>x.id===c.listingId);return l?`<div class="flex justify-between"><span>${l.name}</span><span>${fmt(l.price)}</span></div>`:'';}).join('')}
+      <div class="flex gap-2 pt-2"><input id="promoInput" placeholder="${t('promoPh')}" class="card px-3 py-1.5 flex-1 bg-transparent text-xs outline-none"><button class="btn2 px-3 py-1.5 text-xs" onclick="applyPromo()">${t('apply')}</button></div>
+      ${appliedPromo?`<div class="flex justify-between text-xs text-gray-400 pt-1"><span>${t('discount')} (${appliedPromo.code})</span><span>-${fmt(discountAmount())}</span></div>`:''}
+      <div class="flex justify-between font-bold pt-2 border-t mt-2" style="border-color:var(--bd)"><span>${t('total')}</span><span>${fmt(finalTotal())}</span></div>
+    </div>
+    <input id="rbx" placeholder="${t('rbx')}" class="card px-4 py-2 w-full mb-3 bg-transparent text-sm outline-none">
+    <input id="eml" placeholder="${t('email')}" class="card px-4 py-2 w-full mb-4 bg-transparent text-sm outline-none">
+    <button class="btn w-full py-3" onclick="placeOrder()">${t('placeOrder')}</button>
+    <p class="text-xs text-gray-500 mt-3">${t('demoNote')} Real card payments (WayForPay/LiqPay) and server-side promo validation require a backend — not implemented in this demo.</p>
+  </section>`;
+}
+function placeOrder(){
+  if(appliedPromo){appliedPromo.uses++;persistPromos();}
+  cart.forEach(c=>{const l=listings.find(x=>x.id===c.listingId);if(l)l.status='reserved';});
+  persistListings();cart=[];persistCart();appliedPromo=null;state.checkout=false;toast(t('requestSent')+' '+t('orderId')+': JP-'+Date.now().toString().slice(-8));go('home');
+}
+
+/* ---------- sell / listing form ---------- */
+function sellForm(){
+  if(!currentUser)return `<section class="max-w-md mx-auto px-4 py-16 text-center fade">
+    <p class="text-gray-400 mb-4">${t('notLoggedIn')}</p>
+    <button class="btn px-5 py-3" onclick="state.authMode='login';go('account')">${t('login')}</button>
+  </section>`;
+  const editing=state.editingId!=null;
+  const l=editing?listings.find(x=>x.id===state.editingId):{name:'',cat:CATS[0],rarity:'Godly',price:'',desc:'',qty:1,img:''};
+  return `<section class="max-w-xl mx-auto px-4 py-14 fade">
+    <h1 class="text-2xl font-black mb-6">${t('sellTitle')}</h1>
+    <p class="text-xs text-gray-500 mb-5 card p-3">${t('backendNote')}</p>
+    <input id="f_name" value="${l.name}" placeholder="${t('itemName')}" class="card px-4 py-2 w-full mb-3 bg-transparent text-sm outline-none">
+    <select id="f_cat" class="card px-4 py-2 w-full mb-3 bg-transparent text-sm">${CATS.map(c=>`<option ${l.cat===c?'selected':''}>${c}</option>`).join('')}</select>
+    <select id="f_rarity" class="card px-4 py-2 w-full mb-3 bg-transparent text-sm">${['Godly','Chroma','Ancient','Vintage'].map(r=>`<option ${l.rarity===r?'selected':''}>${r}</option>`).join('')}</select>
+    <input id="f_price" type="number" min="0" value="${l.price}" placeholder="${t('price')}" class="card px-4 py-2 w-full mb-3 bg-transparent text-sm outline-none">
+    <textarea id="f_desc" placeholder="${t('descr')}" class="card px-4 py-2 w-full mb-3 bg-transparent text-sm outline-none" rows="3">${l.desc}</textarea>
+    <input id="f_qty" type="number" min="1" value="${l.qty||1}" placeholder="${t('qty')}" class="card px-4 py-2 w-full mb-3 bg-transparent text-sm outline-none">
+    <label class="text-xs text-gray-500">${t('uploadImg')}</label>
+    <input id="f_img" type="file" accept="image/jpeg,image/jpg,image/png,image/webp" onchange="previewImg(event)" class="card px-4 py-2 w-full mb-2 bg-transparent text-sm mt-1">
+    <img id="f_preview" src="${l.img||''}" class="${l.img?'':'hidden'} w-full h-40 object-cover rounded-lg mb-4">
+    <button class="btn w-full py-3" onclick="${editing?`saveListing(${l.id})`:'publishListing()'}">${editing?t('save'):t('publish')}</button>
+  </section>`;
+}
+let pendingImg='';
+function previewImg(e){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();r.onload=()=>{pendingImg=r.result;const p=document.getElementById('f_preview');p.src=r.result;p.classList.remove('hidden');};r.readAsDataURL(f);
+}
+function readForm(){
+  return {name:document.getElementById('f_name').value.trim(),cat:document.getElementById('f_cat').value,
+    rarity:document.getElementById('f_rarity').value,price:parseFloat(document.getElementById('f_price').value)||0,
+    desc:document.getElementById('f_desc').value.trim(),qty:parseInt(document.getElementById('f_qty').value)||1};
+}
+function publishListing(){
+  const f=readForm();
+  if(!f.name||!f.price){toast(t('filled'));return;}
+  const img=pendingImg||document.getElementById('f_preview').src;
+  if(!img||img.endsWith('/')){toast(t('imgRequired'));return;}
+  listings.push({id:nextId(),sellerUsername:currentUser,name:f.name,cat:f.cat,rarity:f.rarity,price:f.price,desc:f.desc,qty:f.qty,img:pendingImg,status:'active',date:new Date().toISOString().slice(0,10)});
+  persistListings();pendingImg='';toast(t('published'));go('account');
+}
+function saveListing(id){
+  const l=listings.find(x=>x.id===id);if(!l)return;
+  const f=readForm();
+  l.name=f.name;l.cat=f.cat;l.rarity=f.rarity;l.price=f.price;l.desc=f.desc;l.qty=f.qty;
+  if(pendingImg)l.img=pendingImg;
+  persistListings();pendingImg='';toast(t('saved'));state.editingId=null;go('account');
+}
+function editListing(id){state.editingId=id;go('sell');}
+function deleteListing(id){listings=listings.filter(x=>x.id!==id);persistListings();toast(t('deleted'));render();}
+function setStatus(id,s){const l=listings.find(x=>x.id===id);if(l){l.status=s;persistListings();render();}}
+
+/* ---------- account ---------- */
+function account(){
+  if(!currentUser)return authForm();
+  const mine=listings.filter(l=>l.sellerUsername===currentUser);
+  const statusLabel={active:t('statusActive'),reserved:t('statusReserved'),sold:t('statusSold'),hidden:t('statusHidden')};
+  return `<section class="max-w-2xl mx-auto px-4 py-14 fade">
+    <div class="flex justify-between items-center mb-6">
+      <h1 class="text-3xl font-black">${t('account')}</h1>
+      <button class="btn2 px-3 py-2 text-xs" onclick="doLogout()">${t('logout')}</button>
+    </div>
+    <div class="card p-5 mb-6">
+      <div class="text-sm text-gray-500">${t('username')}</div>
+      <div class="font-semibold mb-2">${currentUser}</div>
+      <div class="text-xs text-gray-500">${t('memberSince')}: ${users[currentUser]?.created||'-'}</div>
+      <div class="text-xs text-gray-500">${t('activeListings')}: ${mine.filter(l=>l.status==='active').length} · ${t('completedSales')}: ${mine.filter(l=>l.status==='sold').length}</div>
+    </div>
+    <div class="flex justify-between items-center mb-3">
+      <h2 class="font-bold">${t('myListings')}</h2>
+      <button class="btn px-3 py-2 text-xs" onclick="state.editingId=null;go('sell')">${t('sell')}</button>
+    </div>
+    <div class="space-y-3">
+      ${mine.length?mine.map(l=>`<div class="card p-3 flex items-center gap-3">
+        <div class="w-14 h-14 rounded-lg overflow-hidden flex items-center justify-center shrink-0" style="background:var(--bg2)">${l.img?`<img src="${l.img}" class="w-full h-full object-cover">`:'🗡️'}</div>
+        <div class="flex-1 min-w-0">
+          <div class="text-sm font-semibold truncate">${l.name} — $${l.price}</div>
+          <div class="text-xs text-gray-500">${statusLabel[l.status]} · ${t('date')}: ${l.date}</div>
+        </div>
+        <div class="flex gap-1 flex-wrap justify-end">
+          <button class="btn2 px-2 py-1 text-xs" onclick="editListing(${l.id})">${t('edit')}</button>
+          ${l.status==='active'?`<button class="btn2 px-2 py-1 text-xs" onclick="setStatus(${l.id},'sold')">${t('markSold')}</button>`:''}
+          <select onchange="setStatus(${l.id},this.value)" class="card px-1 py-1 text-xs bg-transparent">
+            ${['active','reserved','sold','hidden'].map(s=>`<option value="${s}" ${l.status===s?'selected':''}>${statusLabel[s]}</option>`).join('')}
+          </select>
+          <button class="btn2 px-2 py-1 text-xs" onclick="deleteListing(${l.id})">${t('delete')}</button>
+        </div>
+      </div>`).join(''):`<p class="text-gray-500 text-sm">${t('noListingsYet')}</p>`}
+    </div>
+  </section>`;
+}
+function authForm(){
+  const mode=state.authMode||'login';
+  return `<section class="max-w-sm mx-auto px-4 py-16 fade">
+    <h1 class="text-2xl font-black mb-6">${mode==='login'?t('loginTitle'):t('regTitle')}</h1>
+    <input id="au" placeholder="${t('username')}" autocomplete="username" onkeydown="if(event.key==='Enter')submitAuth('${mode}')" class="card px-4 py-2 w-full mb-3 bg-transparent text-sm outline-none">
+    <input id="ap" type="password" placeholder="${t('password')}" autocomplete="${mode==='login'?'current-password':'new-password'}" onkeydown="if(event.key==='Enter')submitAuth('${mode}')" class="card px-4 py-2 w-full mb-2 bg-transparent text-sm outline-none">
+    ${mode==='login'?`<button class="text-xs text-gray-500 underline mb-4" onclick="toast(t('resetNote'))">${t('forgotPw')}</button>`:'<div class="mb-4"></div>'}
+    <button id="authBtn" class="btn w-full py-3 mb-3" onclick="submitAuth('${mode}')">${mode==='login'?t('login'):t('register')}</button>
+    <button class="text-xs text-gray-400 underline" onclick="state.authMode='${mode==='login'?'register':'login'}';render()">${mode==='login'?t('needAccount'):t('haveAccount')}</button>
+    <p class="text-xs text-gray-600 mt-6">${t('backendNote')} Real email/password auth with verification and password reset needs Supabase Auth (env: SUPABASE_URL, SUPABASE_ANON_KEY).</p>
+  </section>`;
+}
+
+/* ---------- faq ---------- */
+function faq(){
+  return `<section class="max-w-2xl mx-auto px-4 py-14 fade">
+    <h1 class="text-3xl font-black mb-6">${t('faq')}</h1>
+    <div class="space-y-3">${t('faqQ').map(([q,a])=>`<div class="card p-4"><div class="font-semibold text-sm mb-1">${q}</div><div class="text-gray-400 text-sm">${a}</div></div>`).join('')}</div>
+    <div class="card p-4 mt-6 text-sm">${t('support')}</div>
+  </section>`;
+}
+
+function adminView(){
+  if(currentUser!=='admin')return `<section class="max-w-md mx-auto px-4 py-16 text-center text-gray-400 fade">Admin only.</section>`;
+  return `<section class="max-w-2xl mx-auto px-4 py-14 fade">
+    <h1 class="text-2xl font-black mb-2">${t('adminPanel')}</h1>
+    <p class="text-xs text-gray-500 card p-3 mb-6">${t('adminWarn')}</p>
+    <div class="card p-4 mb-6 grid grid-cols-2 gap-2">
+      <input id="p_code" placeholder="${t('newCode')}" class="card px-3 py-2 bg-transparent text-sm outline-none">
+      <select id="p_type" class="card px-3 py-2 bg-transparent text-sm"><option value="pct">${t('pct')}</option><option value="fixed">${t('fixedUah')}</option></select>
+      <input id="p_amount" type="number" placeholder="${t('discount')}" class="card px-3 py-2 bg-transparent text-sm outline-none">
+      <input id="p_max" type="number" placeholder="${t('maxUses')}" class="card px-3 py-2 bg-transparent text-sm outline-none">
+      <button class="btn col-span-2 py-2 text-xs" onclick="createPromo()">${t('createBtn')}</button>
+    </div>
+    <div class="space-y-2">
+      ${promoCodes.length?promoCodes.map((p,i)=>`<div class="card p-3 flex items-center justify-between gap-2">
+        <div class="text-sm"><b>${p.code}</b> — ${p.type==='pct'?p.amount+'%':fmt(p.amount)} · ${t('redemptions')}: ${p.uses}/${p.maxUses}</div>
+        <div class="flex gap-1"><button class="btn2 px-2 py-1 text-xs" onclick="togglePromo(${i})">${p.active?t('statusOn'):t('statusOff')}</button>
+        <button class="btn2 px-2 py-1 text-xs" onclick="deletePromo(${i})">${t('delete')}</button></div>
+      </div>`).join(''):`<p class="text-gray-500 text-sm">${t('noPromos')}</p>`}
+    </div>
+  </section>`;
+}
+function createPromo(){
+  const code=document.getElementById('p_code').value.trim().toUpperCase();
+  const type=document.getElementById('p_type').value;
+  const amount=parseFloat(document.getElementById('p_amount').value)||0;
+  const maxUses=parseInt(document.getElementById('p_max').value)||100;
+  if(!code||!amount){toast(t('filled'));return;}
+  promoCodes.push({code,type,amount,active:true,maxUses,uses:0});persistPromos();render();
+}
+function togglePromo(i){promoCodes[i].active=!promoCodes[i].active;persistPromos();render();}
+function deletePromo(i){promoCodes.splice(i,1);persistPromos();render();}
+
+function footer(){
+  return `<footer class="border-t mt-10 py-10 text-sm text-gray-500" style="border-color:var(--bd)">
+    <div class="max-w-6xl mx-auto px-4 flex flex-col md:flex-row justify-between gap-6">
+      <div class="font-black text-white">joy<span class="font-light">PETS</span></div>
+      <div class="flex gap-4 flex-wrap">
+        <a class="cursor-pointer hover:text-white" onclick="go('home')">${t('home')}</a>
+        <a class="cursor-pointer hover:text-white" onclick="go('shop')">${t('shop')}</a>
+        <a class="cursor-pointer hover:text-white" onclick="go('faq')">${t('faq')}</a>
+        <a class="hover:text-white" href="#">${t('terms')}</a><a class="hover:text-white" href="#">${t('privacy')}</a>
+        <a class="hover:text-white" href="#">Discord</a>
+      </div>
+    </div>
+    <div class="max-w-6xl mx-auto px-4 mt-6 text-xs">© 2026 JOYPETS. Demo marketplace — no real transactions yet.</div>
+  </footer>`;
+}
+
+function go(v){state.view=v;state.checkout=false;if(v!=='sell')state.editingId=null;pendingImg='';window.scrollTo(0,0);render();}
+function toggleCart(o){state.cartOpen=o;render();}
+function openModal(id){state.modalId=id;render();}
+function closeModal(){state.modalId=null;render();}
+
+function render(){
+  let body='';
+  if(state.checkout)body=checkoutView();
+  else if(state.view==='home')body=home();
+  else if(state.view==='shop')body=shop();
+  else if(state.view==='faq')body=faq();
+  else if(state.view==='account')body=account();
+  else if(state.view==='sell')body=sellForm();
+  else if(state.view==='admin')body=adminView();
+  document.getElementById('app').innerHTML=nav()+body+footer()+cartDrawer()+modal();
+}
+render();
+</script>
+</body>
+</html>
